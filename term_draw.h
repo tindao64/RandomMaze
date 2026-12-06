@@ -6,7 +6,7 @@
 #pragma once
 
 // Uncomment to disable all escape codes
-//#define DISABLE_ESC_CODES 1
+#define DISABLE_ESC_CODES 1
 
 
 struct term_draw;
@@ -24,8 +24,17 @@ struct term_draw;
 #define COLOR_WHITE (7)
 
 // 2 bytes: w, h
-// 2 bytes per character: character, color
-#define TERM_DRAW_SIZE(w, h) (2 + (w) * (h) * 2)
+#ifndef DISABLE_ESC_CODES
+// 8 bytes per char: <Esc>[0;3<Color>m<char>, to have the buffer
+// ready for drawing instantly without looping
+// h additional newlines
+#define TERM_DRAW_SIZE(w, h) (2 + (w) * (h) * 8 + h)
+#else
+// one byte per char
+// h additional newlines
+#define TERM_DRAW_SIZE(w, h) (2 + (w + 1) * (h))
+#endif
+
 
 
 void term_draw_init(struct term_draw *, unsigned w, unsigned h);

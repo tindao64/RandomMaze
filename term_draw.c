@@ -9,31 +9,62 @@
 #include <stdio.h>
 #include <string.h>
 
-struct term_draw_char {
-    char c;
-    uint8_t color;
-};
-
 struct term_draw {
     uint8_t width, height;
-    struct term_draw_char characters[];
+    char buffer[];
 };
+
+static unsigned calc_offset(struct term_draw *terminal, unsigned x, unsigned y) {
+#ifndef DISABLE_ESC_CODES
+    // (start of row) + (offset in row)
+    return (y * terminal->width * 8 + y) + (x * 8);
+#else
+    return (y * terminal->width + y) + (x);
+#endif
+}
 
 void term_draw_init(struct term_draw *terminal, unsigned w, unsigned h) {
     terminal->width = w;
     terminal->height = h;
 
-    for (int i = 0 ; i < w * h; ++i) {
-        terminal->characters[i].color = COLOR_WHITE;
-        terminal->characters[i].c = ' ';
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            unsigned offset = calc_offset(terminal, x, y);
+
+#ifndef DISABLE_ESC_CODES
+            terminal->buffer[offset] = '\033';
+            terminal->buffer[offset + 1] = '[';
+            terminal->buffer[offset + 2] = '0';
+            terminal->buffer[offset + 3] = ';';
+            terminal->buffer[offset + 4] = '3';
+            terminal->buffer[offset + 5] = COLOR_WHITE + '0';
+            terminal->buffer[offset + 6] = 'm';
+            terminal->buffer[offset + 7] = ' ';
+#else
+            terminal->buffer[offset] = ' ';
+#endif
+        }
+
+        // add a newline at one past the end
+        unsigned offset = calc_offset(terminal, w, y);
+        if (y != h - 1) {
+            terminal->buffer[offset] = '\n';
+        } else {
+            // null terminate very last byte
+            terminal->buffer[offset] = '\0';
+        }
     }
 }
 
 void term_draw_set(struct term_draw *terminal, unsigned x, unsigned y, char c, int color) {
-    struct term_draw_char *slot = &terminal->characters[y * terminal->width + x];
+    unsigned offset = calc_offset(terminal, x, y);
 
-    slot->c = c;
-    slot->color = color;
+#ifndef DISABLE_ESC_CODES
+    terminal->buffer[offset + 5] = color + '0'; // ints 0-7 to chars '0'-'7'
+    terminal->buffer[offset + 7] = c;
+#else
+    terminal->buffer[offset] = c;
+#endif
 }
 
 void term_draw_print(struct term_draw *terminal, unsigned x, unsigned y, const char *text, int color) {
@@ -61,12 +92,6 @@ void term_draw_print(struct term_draw *terminal, unsigned x, unsigned y, const c
     }
 }
 
-static void set_color(int color) {
-#ifndef DISABLE_ESC_CODES
-    printf("\033[0;3%cm", (char)(color + '0'));
-#endif
-}
-
 static void clear() {
 #ifndef DISABLE_ESC_CODES
     printf("\033[2J\033[H");
@@ -85,21 +110,7 @@ static void clear() {
 void term_draw_blit(struct term_draw *terminal) {
     clear();
 
-    for (unsigned y = 0; y < terminal->height; ++y) {
-        for (unsigned x = 0; x < terminal->width; ++x) {
-            struct term_draw_char *c = &terminal->characters[y * terminal->width + x];
-
-            set_color(c->color);
-            putc(c->c, stdout);
-        }
-
-        // skip the newline on last line so that it doesn't
-        // push the first line out of the way on a terminal
-        // that is exactly sized
-        if (y != terminal->height - 1) {
-            putc('\n', stdout);
-        }
-    }
-
+    // write the whole buffer at once
+    fputs(terminal->buffer, stdout);
     fflush(stdout);
 }
