@@ -152,8 +152,15 @@ void show_instructions(void) {
         "move you to the right.\n", COLOR_WHITE);
 
     term_draw_print(term, 1, 10,
-        "Your player is indicated with a @ sign.\n"
-        "The walls of the maze are the # chars.", COLOR_WHITE);
+        "Your player is indicated with a @\n"
+        "sign. The walls of the maze are the\n"
+        "# chars.", COLOR_WHITE);
+
+    snprintf(buf, 256,
+        "You will probably get stuck. If you\n"
+        "do, just wait the %2d seconds. This\n"
+        "is intentionally part of the game.", REGEN_INTERVAL);
+    term_draw_print(term, 40, 10, buf, COLOR_WHITE);
 
 
     term_draw_print(term, 20, 20,
@@ -173,7 +180,7 @@ void main_menu(void) {
         "Select an option:", COLOR_YELLOW);
     term_draw_print(term, 20, 21,
         "(1) Instructions\n"
-        "(2) Play!\n"
+        "(2) Play! (est. 1-5 minutes)\n"
         "(3) Exit\n", COLOR_WHITE);
 
     term_draw_blit(term);

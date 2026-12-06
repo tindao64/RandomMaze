@@ -6,7 +6,7 @@
 #pragma once
 
 // Uncomment to disable all escape codes
-#define DISABLE_ESC_CODES 1
+//#define DISABLE_ESC_CODES
 
 
 struct term_draw;
