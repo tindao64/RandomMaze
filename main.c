@@ -32,7 +32,7 @@ char read_input_blocking(void);
 
 void run_game(void);
 void show_instructions(void);
-void main_menu(void);
+void main_menu_loop(void);
 
 void reset(void); // re-initializes the terminal buffer and the maze
 
@@ -49,7 +49,7 @@ int main(void) {
     reset();
 
     while (1) {
-        main_menu();
+        main_menu_loop();
     }
 }
 
@@ -70,6 +70,7 @@ void run_game(void) {
     time_t now = time(NULL);
     start_time = now;
 
+    // prev_time for redrawing stats bar only when time change
     time_t prev_time = 0;
     while (1) {
         now = time(NULL);
@@ -87,15 +88,15 @@ void run_game(void) {
 
         // handle input
         char input = read_input_nonblocking();
-        if (input == 'q') {
-            // return instead of break to skip the winning message
-            return;
-        }
         if (input != 0) {
+            if (input == 'q') {
+                // return instead of break to skip the winning message
+                return;
+            }
             handle_input(input);
         }
 
-        // randomize if needed
+        // randomize if time's up
         if (now - prev_randomize_time >= REGEN_INTERVAL) {
             prev_randomize_time = now;
 
@@ -109,7 +110,10 @@ void run_game(void) {
             maze_draw(maze, term, 0, 0, COLOR_GREEN);
             // draw the player
             maze_draw_char(term, 0, 0, player_x, player_y, '@', COLOR_WHITE);
+
+            // little timer bars at the bottom
             draw_stats(now);
+
             term_draw_blit(term);
         }
     }
@@ -125,6 +129,7 @@ void run_game(void) {
     term_draw_print(term, 20, 20, "Press space...", COLOR_YELLOW);
     term_draw_blit(term);
 
+    // wait for user to press space
     while (read_input_blocking() != ' ')
         ;
 }
@@ -167,11 +172,12 @@ void show_instructions(void) {
         "Press space...", COLOR_YELLOW);
     term_draw_blit(term);
 
+    // wait for a space
     while (read_input_blocking() != ' ')
         ;
 }
 
-void main_menu(void) {
+void main_menu_loop(void) {
     reset();
 
     term_draw_print(term, 20, 0, "Tin's Random Maze", COLOR_CYAN);
@@ -179,23 +185,23 @@ void main_menu(void) {
     term_draw_print(term, 20, 20,
         "Select an option:", COLOR_YELLOW);
     term_draw_print(term, 20, 21,
-        "(1) Instructions\n"
-        "(2) Play! (est. 1-5 minutes)\n"
-        "(3) Exit\n", COLOR_WHITE);
+        "(i) Instructions\n"
+        "(p) Play! (est. 1-5 minutes)\n"
+        "(q) Exit\n", COLOR_WHITE);
 
     term_draw_blit(term);
 
     while (1) {
         switch (read_input_blocking()) {
-            case '1':
+            case 'i':
                 show_instructions();
                 return;
 
-            case '2':
+            case 'p':
                 run_game();
                 return;
 
-            case '3':
+            case 'q':
                 exit(0);
         }
     }
@@ -204,33 +210,34 @@ void main_menu(void) {
 
 void handle_input(char c) {
     switch (c) {
-        case 'k':
         case 'w':
-            if (player_y > 0 && maze_can_move(maze, player_x, player_y, MAZE_DIR_UP)) {
+        case 'k':
+            if (maze_can_move(maze, player_x, player_y, MAZE_DIR_UP)) {
+                // queue a redraw since player moved
                 should_redraw = 1;
                 --player_y;
             }
             break;
 
-        case 'h':
         case 'a':
-            if (player_x > 0 && maze_can_move(maze, player_x, player_y, MAZE_DIR_LEFT)) {
+        case 'h':
+            if (maze_can_move(maze, player_x, player_y, MAZE_DIR_LEFT)) {
                 should_redraw = 1;
                 --player_x;
             }
             break;
 
-        case 'j':
         case 's':
-            if (player_y < MAZE_HEIGHT - 1 && maze_can_move(maze, player_x, player_y, MAZE_DIR_DOWN)) {
+        case 'j':
+            if (maze_can_move(maze, player_x, player_y, MAZE_DIR_DOWN)) {
                 should_redraw = 1;
                 ++player_y;
             }
             break;
 
-        case 'l':
         case 'd':
-            if (player_x < MAZE_WIDTH - 1 && maze_can_move(maze, player_x, player_y, MAZE_DIR_RIGHT)) {
+        case 'l':
+            if (maze_can_move(maze, player_x, player_y, MAZE_DIR_RIGHT)) {
                 should_redraw = 1;
                 ++player_x;
             }
