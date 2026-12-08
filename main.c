@@ -1,3 +1,9 @@
+/**
+ * Tin Dao 2026-12-08T11:07:11-05:00
+ * TEJ3M Guglielmi
+ *
+ * A maze game, where the maze randomizes itself every few seconds
+ */
 
 #define REGEN_INTERVAL (10) // seconds
 #define TERM_WIDTH (80) // chars
