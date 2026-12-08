@@ -6,6 +6,7 @@
 #define MAZE_HEIGHT (15)
 
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -16,29 +17,34 @@
 #include "maze_draw.h"
 #include "term_draw.h"
 
-char term_bytes[TERM_DRAW_SIZE(TERM_WIDTH, TERM_HEIGHT)];
-struct term_draw *term = (struct term_draw *)term_bytes;
 
-char maze_bytes[MAZE_SIZE(MAZE_WIDTH, MAZE_HEIGHT)];
-struct maze *maze = (struct maze *)maze_bytes;
+
+// the raw storage, to be passed to term_draw_init
+uint8_t term_storage[TERM_DRAW_SIZE(TERM_WIDTH, TERM_HEIGHT)];
+struct term_draw *term;
+
+uint8_t maze_storage[MAZE_SIZE(MAZE_WIDTH, MAZE_HEIGHT)];
+struct maze *maze;
 
 int should_redraw = 1;
 time_t prev_randomize_time = 0, start_time = 0;
 unsigned player_x = 0, player_y = 0;
 
-void handle_input(char);
-char read_input_nonblocking(void); // 0 on nothing
+void handle_input(char); // move up/down/left/right
+char read_input_nonblocking(void); // returns 0 on no input
 char read_input_blocking(void);
 
-void run_game(void);
+void run_game(void); // the actual game logic
 void show_instructions(void);
-void main_menu_loop(void);
+void main_menu_loop(void); // loops the menu and calls the two functiosn above
 
 void reset(void); // re-initializes the terminal buffer and the maze
 
 // draws out a little status bar, of the time left and time played
 void draw_stats(time_t now);
 
+// makes the terminal read input instantly, and not
+// echo back your input
 void config_tty(void);
 
 int main(void) {
@@ -48,14 +54,12 @@ int main(void) {
 
     reset();
 
-    while (1) {
-        main_menu_loop();
-    }
+    main_menu_loop();
 }
 
 void reset(void) {
-    term_draw_init(term, TERM_WIDTH, TERM_HEIGHT);
-    maze_init(maze, MAZE_WIDTH, MAZE_HEIGHT);
+    term = term_draw_init(term_storage, TERM_WIDTH, TERM_HEIGHT);
+    maze = maze_init(maze_storage, MAZE_WIDTH, MAZE_HEIGHT);
 
     should_redraw = 1;
     prev_randomize_time = 0;
@@ -195,20 +199,21 @@ void main_menu_loop(void) {
         switch (read_input_blocking()) {
             case 'i':
                 show_instructions();
-                return;
+                break;
 
             case 'p':
                 run_game();
-                return;
+                break;
 
             case 'q':
-                exit(0);
+                return;
         }
     }
 }
 
 
 void handle_input(char c) {
+    // wasd/hjkl
     switch (c) {
         case 'w':
         case 'k':
@@ -260,6 +265,8 @@ void draw_stats(time_t now) {
 char read_input_nonblocking(void) {
     char c;
 
+    // we need to use read(2) directly to skip the stdio buffers,
+    // and guarantee instant input instead of getting buffered away
     if (read(0, &c, 1) == 1) {
         return c;
     }
@@ -284,6 +291,10 @@ int is_term_tty;
 
 void restore_tty(void);
 
+// we also need to configure the terminal to prevent input from
+// getting printed out as you type, and also to disable kernel-side buffering
+// so read(2) returns immediately with 0 instead of blocking until a character
+// appears
 void config_tty(void) {
     if (!isatty(0)) {
         is_term_tty = 0;

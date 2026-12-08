@@ -5,10 +5,6 @@
 
 #pragma once
 
-// Uncomment to disable all escape codes
-//#define DISABLE_ESC_CODES
-
-
 struct term_draw;
 
 // these are from the ansi escape codes for colors
@@ -23,21 +19,16 @@ struct term_draw;
 #define COLOR_CYAN (6)
 #define COLOR_WHITE (7)
 
+// Size of a buffer of certain size, in bytes
+//
 // 2 bytes: w, h
-#ifndef DISABLE_ESC_CODES
-// 8 bytes per char: <Esc>[0;3<Color>m<char>, to have the buffer
-// ready for drawing instantly without looping
-// h additional newlines
+// 8 bytes per char: <Esc>[0;3<Color>m<char>
+// h bytes: one additional newline per row
 #define TERM_DRAW_SIZE(w, h) (2 + (w) * (h) * 8 + h)
-#else
-// one byte per char
-// h additional newlines
-#define TERM_DRAW_SIZE(w, h) (2 + (w + 1) * (h))
-#endif
 
 
 
-void term_draw_init(struct term_draw *, unsigned w, unsigned h);
+struct term_draw *term_draw_init(void *storage /* size [TERM_DRAW_SIZE(w, h)] */, unsigned w, unsigned h);
 void term_draw_set(struct term_draw *, unsigned x, unsigned y, char c, int color); // c == ' ' for empty
 void term_draw_print(struct term_draw *, unsigned x, unsigned y, const char *text, int color);
 void term_draw_blit(struct term_draw *); // to stdout

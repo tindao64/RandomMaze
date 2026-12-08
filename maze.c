@@ -6,13 +6,10 @@
 
 #include <stdint.h>
 #include <stdlib.h>
-#include <string.h>
 
 struct maze_node {
-    uint8_t can_move_right : 1;
-    uint8_t can_move_down : 1;
-
-    uint8_t randomize_visited : 1;
+    uint8_t can_move_right;
+    uint8_t can_move_down;
 };
 
 struct maze {
@@ -27,11 +24,19 @@ static struct maze_node *get_node(struct maze *maze, unsigned x, unsigned y) {
 }
 
 
-void maze_init(struct maze *maze, unsigned w, unsigned h) {
+struct maze *maze_init(void *storage, unsigned w, unsigned h) {
+    struct maze *maze = storage;
+
     maze->width = w;
     maze->height = h;
 
-    memset(maze->nodes, 0, w * h);
+    // set maze as all walls
+    for (int i = 0; i < w * h; ++i) {
+        maze->nodes[i].can_move_down = 0;
+        maze->nodes[i].can_move_right = 0;
+    }
+
+    return maze;
 }
 
 int maze_can_move(struct maze *maze, unsigned x, unsigned y, int dir) {
@@ -99,71 +104,14 @@ void maze_set_edge(struct maze *maze, unsigned x, unsigned y, int dir, int movab
     }
 }
 
-
-static void random_shuffle_directions(int *arr) {
-    arr[0] = 0;
-    arr[1] = 1;
-    arr[2] = 2;
-    arr[3] = 3;
-
-    // https://en.wikipedia.org/wiki/Fisher%E2%80%93Yates_shuffle
-    for (unsigned i = 3; i >= 1; --i) {
-        int j = rand() % (i + 1);
-
-        int temp = arr[j];
-        arr[j] = arr[i];
-        arr[i] = temp;
-    }
-}
-
-static void maze_randomize_dfs(struct maze *maze, unsigned x, unsigned y) {
-    unsigned w = maze->width, h = maze->height;
-
-    if (x > w || y > h || get_node(maze, x, y)->randomize_visited) {
-        return;
-    }
-
-    get_node(maze, x, y)->randomize_visited = 1;
-
-    int directions[4];
-    random_shuffle_directions(directions);
-
-    // recurse into unvisited neighbors in random order
-    for (int dir_i = 0; dir_i < 4; ++dir_i) {
-        int dir = directions[dir_i];
-
-        // right
-        // (not on right edge && not visited yet)
-        if (dir == 0 && x < w - 1 && !get_node(maze, x + 1, y)->randomize_visited) {
-            maze_set_edge(maze, x, y, MAZE_DIR_RIGHT, 1);
-            maze_randomize_dfs(maze, x + 1, y);
-        }
-
-        // down
-        if (dir == 1 && y < h - 1 && !get_node(maze, x, y + 1)->randomize_visited) {
-            maze_set_edge(maze, x, y, MAZE_DIR_DOWN, 1);
-            maze_randomize_dfs(maze, x, y + 1);
-        }
-
-        // left
-        if (dir == 2 && x > 0 && !get_node(maze, x - 1, y)->randomize_visited) {
-            maze_set_edge(maze, x, y, MAZE_DIR_LEFT, 1);
-            maze_randomize_dfs(maze, x - 1, y);
-        }
-
-        // up
-        if (dir == 3 && y > 0 && !get_node(maze, x, y - 1)->randomize_visited) {
-            maze_set_edge(maze, x, y, MAZE_DIR_UP, 1);
-            maze_randomize_dfs(maze, x, y - 1);
-        }
-    }
-}
-
 void maze_randomize(struct maze *maze) {
-    // reset the maze
-    maze_init(maze, maze->width, maze->height);
 
-    maze_randomize_dfs(maze, 0, 0);
+    // very simple randomize algorithm, just randomly set each wall
+    unsigned num_cells = maze->width * maze->height;
+    for (unsigned cell = 0; cell < num_cells; ++cell) {
+        maze->nodes[cell].can_move_down = rand() % 2;
+        maze->nodes[cell].can_move_right = rand() % 2;
+    }
 }
 
 unsigned maze_get_width(struct maze *maze) {

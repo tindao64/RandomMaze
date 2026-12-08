@@ -15,26 +15,26 @@ void maze_draw(struct maze *maze, struct term_draw *terminal, unsigned x, unsign
     unsigned h = maze_get_height(maze);
 
 
-    // fill with #
+    // fill entire maze with #
     for (int it_y = 0; it_y < h * 2 + 1; ++it_y) {
         for (int it_x = 0; it_x < w * 2 + 1; ++it_x) {
             term_draw_set(terminal, it_x + x, it_y + y, '#', color);
         }
     }
 
-    // draw holes
+    // draw the holes where the cells are
     for (int it_y = 0; it_y < h; ++it_y) {
         for (int it_x = 0; it_x < w; ++it_x) {
             maze_draw_char(terminal, x, y, it_x, it_y, ' ', COLOR_WHITE);
         }
     }
 
-    // remove walls where you can move
+    // now, we have drawn a maze with the cells, but all walls
+
+    // clear out any walls that are passable, by setting it with a space
     for (int it_y = 0; it_y < h; ++it_y) {
         for (int it_x = 0; it_x < w; ++it_x) {
             if (it_x < w - 1 && maze_can_move(maze, it_x, it_y, MAZE_DIR_RIGHT)) {
-                // note: shift the "maze" by 1 so that the space is shifted correctly one to the right of
-                // the maze cell
                 maze_draw_char(terminal, x + 1, y, it_x, it_y, ' ', COLOR_WHITE);
             }
             if (it_y < h - 1 && maze_can_move(maze, it_x, it_y, MAZE_DIR_DOWN)) {
@@ -44,6 +44,7 @@ void maze_draw(struct maze *maze, struct term_draw *terminal, unsigned x, unsign
     }
 }
 
+// draws something on a cell of the maze
 void maze_draw_char(struct term_draw *terminal, unsigned maze_x, unsigned maze_y, unsigned char_x, unsigned char_y, char c,
     int color) {
 
