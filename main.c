@@ -42,7 +42,7 @@ char read_input_blocking(void);
 
 void run_game(void); // the actual game logic
 void show_instructions(void);
-void main_menu_loop(void); // loops the menu and calls the two functiosn above
+void main_menu(void); // loops the menu and calls the two functiosn above
 
 void reset(void); // re-initializes the terminal buffer and the maze
 
@@ -60,7 +60,9 @@ int main(void) {
 
     reset();
 
-    main_menu_loop();
+    while (1) {
+        main_menu();
+    }
 }
 
 void reset(void) {
@@ -187,7 +189,7 @@ void show_instructions(void) {
         ;
 }
 
-void main_menu_loop(void) {
+void main_menu(void) {
     reset();
 
     term_draw_print(term, 20, 0, "Tin's Random Maze", COLOR_CYAN);
@@ -205,14 +207,14 @@ void main_menu_loop(void) {
         switch (read_input_blocking()) {
             case 'i':
                 show_instructions();
-                break;
+                return;
 
             case 'p':
                 run_game();
-                break;
+                return;
 
             case 'q':
-                return;
+                exit(0);
         }
     }
 }
